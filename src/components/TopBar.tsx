@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 
 import { useTenant } from '../features/branding/hooks'
+import { useActiveLocation } from '../features/locations/useActiveLocation'
 
 function InitialBadge({ name }: { name: string }) {
   const initial = name.trim().charAt(0).toUpperCase() || '?'
@@ -39,13 +40,14 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 export default function TopBar() {
   const { data: tenant, isLoading } = useTenant()
+  const { activeLocationId, setActiveLocationId, locations, isLoading: locationsLoading } = useActiveLocation()
 
   const displayName = tenant?.settings?.display_name ?? tenant?.name ?? 'Store'
   const logoUrl = tenant?.settings?.logo_url
 
   return (
     <header className="border-b border-gray-200 bg-white shadow-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+      <div className="mx-auto flex max-w-7xl flex-wrap gap-3 items-center justify-between px-4 py-3">
         <div className="flex items-center gap-3">
           {isLoading ? (
             <div className="h-8 w-8 animate-pulse rounded-full bg-gray-200" />
@@ -57,12 +59,41 @@ export default function TopBar() {
           </span>
         </div>
 
-        <nav className="flex items-center gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-gray-600">
+            Location
+            <select
+              data-testid="location-switcher"
+              value={activeLocationId ?? ''}
+              disabled={locationsLoading || locations.length === 0}
+              onChange={(e) => setActiveLocationId(e.target.value)}
+              className="rounded-md border border-gray-300 px-2 py-1 text-sm"
+            >
+              {locations.map((loc) => (
+                <option key={loc.id} value={loc.id}>{loc.name}</option>
+              ))}
+            </select>
+          </label>
+
+          <nav className="flex flex-wrap items-center gap-1">
           <NavLink to="/pos" className={navLinkClass}>
             POS
           </NavLink>
+          <NavLink to="/customers" className={navLinkClass}>Customers</NavLink>
           <NavLink to="/inventory" className={navLinkClass}>
             Inventory
+          </NavLink>
+          <NavLink to="/purchasing" className={navLinkClass}>
+            Purchasing
+          </NavLink>
+          <NavLink to="/refunds" className={navLinkClass}>
+            Refunds
+          </NavLink>
+          <NavLink to="/transfers" className={navLinkClass}>
+            Transfers
+          </NavLink>
+          <NavLink to="/stock-takes" className={navLinkClass}>
+            Stock Takes
           </NavLink>
           <NavLink to="/reports" className={navLinkClass}>
             Reports
@@ -71,6 +102,7 @@ export default function TopBar() {
             Branding
           </NavLink>
         </nav>
+        </div>
       </div>
     </header>
   )

@@ -5,7 +5,9 @@ insert into tenants (id, name, slug, vertical_type)
 values ('5c14b48a-1db6-4953-8f1a-d8e1835ef593', 'Demo Store', 'demo-store', 'retail');
 
 insert into locations (tenant_id, name)
-values ('5c14b48a-1db6-4953-8f1a-d8e1835ef593', 'Main Location');
+values
+  ('5c14b48a-1db6-4953-8f1a-d8e1835ef593', 'Main Location'),
+  ('5c14b48a-1db6-4953-8f1a-d8e1835ef593', 'Downtown Branch');
 
 insert into categories (tenant_id, name) values
   ('5c14b48a-1db6-4953-8f1a-d8e1835ef593', 'Beverages'),
@@ -63,7 +65,7 @@ from (values
 insert into stock_ledger (tenant_id, location_id, item_id, delta_qty, reason_type)
 select
   '5c14b48a-1db6-4953-8f1a-d8e1835ef593',
-  (select id from locations where tenant_id = '5c14b48a-1db6-4953-8f1a-d8e1835ef593' limit 1),
+  (select id from locations where tenant_id = '5c14b48a-1db6-4953-8f1a-d8e1835ef593' and name = 'Main Location'),
   id,
   50,
   'adjustment'
@@ -78,3 +80,8 @@ set settings = jsonb_build_object(
   'logo_url', null
 )
 where id = '5c14b48a-1db6-4953-8f1a-d8e1835ef593';
+
+-- Tier 1 seed: default fallback tax rate (null category_id) of 0 for the demo tenant,
+-- matching the existing TAX_RATE = 0 constant. Additive; no behavior change.
+insert into tax_rates (tenant_id, category_id, rate)
+values ('5c14b48a-1db6-4953-8f1a-d8e1835ef593', null, 0);

@@ -165,7 +165,9 @@ export function useLowStockCount() {
       if (stockError) throw stockError
 
       const stockByItem = new Map<string, number>()
-      stockRows?.forEach((row) => stockByItem.set(row.item_id, Number(row.qty)))
+      stockRows?.forEach((row) => {
+        stockByItem.set(row.item_id, (stockByItem.get(row.item_id) ?? 0) + Number(row.qty))
+      })
 
       // Same predicate as the inventory screen: no ledger rows means stock 0.
       return (items ?? []).filter(
