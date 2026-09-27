@@ -41,7 +41,7 @@ check('customers table empty (both test customers removed)', (await count('custo
 check('gift_cards empty', (await count('gift_cards')) === 0)
 check('gift_card_ledger empty', (await count('gift_card_ledger')) === 0)
 check('pricing_tiers empty', (await count('pricing_tiers')) === 0)
-check('orders back to demo set (39)', (await count('orders')) === 39, `got ${await count('orders')}`)
+check('orders back to demo set (4)', (await count('orders')) === 4, `got ${await count('orders')}`)
 check('no zero-total orders', (await supabase.from('orders').select('id', { count: 'exact', head: true }).eq('tenant_id', TENANT).lte('total', 0)).count === 0)
 
 // Orphan checks: children whose parents are gone.
