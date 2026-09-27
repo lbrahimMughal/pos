@@ -1,3 +1,5 @@
+import { useActiveShift } from '../staff/hooks'
+import { useActiveLocation } from '../locations/useActiveLocation'
 import { CUSTOMER_HISTORY_KEY } from '../customers/hooks'
 import { GIFT_CARDS_KEY } from '../gift-cards/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -66,6 +68,7 @@ export function useOrderLookup(orderId: string) {
       const { data, error } = await supabase
         .from('orders')
         .select('*, order_items(*, items(name)), refunds(*, refund_items(*))')
+        .eq('tenant_id', DEMO_TENANT_ID)
         .eq('id', orderId)
         .maybeSingle()
 
@@ -77,17 +80,24 @@ export function useOrderLookup(orderId: string) {
 }
 
 export function useVoidOrder() {
+  const { activeLocationId } = useActiveLocation()
+  const activeShift = useActiveShift(activeLocationId)
   const queryClient = useQueryClient()
 
   return useMutation<void, Error, { orderId: string; reason?: string | null }>({
     mutationFn: async ({ orderId, reason }) => {
+      if (!activeLocationId) throw new Error('No active location selected')
+      const fresh = await activeShift.refetch()
+      if (fresh.error) throw fresh.error
       const { error } = await supabase.rpc('void_order', {
+        p_shift_id: fresh.data?.id ?? null,
         p_order_id: orderId,
         p_reason: reason,
       })
       if (error) throw error
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shift-close'] })
       queryClient.invalidateQueries({ queryKey: CUSTOMER_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: ['order-lookup'] })
       queryClient.invalidateQueries({ queryKey: ['items', DEMO_TENANT_ID] })
@@ -101,11 +111,17 @@ export interface RefundLineInput {
 }
 
 export function useRefundOrderItems() {
+  const { activeLocationId } = useActiveLocation()
+  const activeShift = useActiveShift(activeLocationId)
   const queryClient = useQueryClient()
 
   return useMutation<string, Error, { orderId: string; lines: RefundLineInput[]; reason?: string | null; issueAsStoreCredit?: boolean }>({
     mutationFn: async ({ orderId, lines, reason, issueAsStoreCredit = false }) => {
+      if (!activeLocationId) throw new Error('No active location selected')
+      const fresh = await activeShift.refetch()
+      if (fresh.error) throw fresh.error
       const { data, error } = await supabase.rpc('refund_order_items', {
+        p_shift_id: fresh.data?.id ?? null,
         p_order_id: orderId,
         p_lines: lines as unknown as Record<string, unknown>[],
         p_reason: reason,
@@ -115,6 +131,7 @@ export function useRefundOrderItems() {
       return data as string
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shift-close'] })
       queryClient.invalidateQueries({ queryKey: CUSTOMER_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: GIFT_CARDS_KEY })
       queryClient.invalidateQueries({ queryKey: ['order-lookup'] })

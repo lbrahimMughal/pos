@@ -1,3 +1,4 @@
+import { useActiveShift } from '../staff/hooks'
 import { CUSTOMER_HISTORY_KEY, LOYALTY_HISTORY_KEY, type Customer } from '../customers/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -217,16 +218,23 @@ export function useQuoteOrder(cart: CartLine[], orderDiscount: number, customerI
 
 export function useCreateOrder() {
   const queryClient = useQueryClient()
-  const { activeLocationId } = useActiveLocation()
+  const { activeLocationId, cashierId } = useActiveLocation()
+  const activeShift = useActiveShift(activeLocationId)
 
   return useMutation<string, Error, CreateOrderInput>({
     mutationFn: async ({ cart, payments, orderDiscount = 0, discountReason = null, customerId = null, pointsRedeemed = 0 }) => {
       const locationId = activeLocationId
       if (!locationId) throw new Error('No active location selected')
+      const fresh = await activeShift.refetch()
+      if (fresh.error) throw fresh.error
+      const shiftId = fresh.data?.id ?? null
+      const staffId = cashierId === undefined ? fresh.data?.staff_id ?? null : cashierId
 
       const { data, error } = await supabase.rpc('create_sale_order', {
         p_tenant_id: DEMO_TENANT_ID,
         p_location_id: locationId,
+        p_staff_id: staffId,
+        p_shift_id: shiftId,
         p_cart: cart.map((line) => ({
           item_id: line.item_id,
           variant_id: line.variant_id,
@@ -245,6 +253,7 @@ export function useCreateOrder() {
       return data as string
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shift-close'] })
       queryClient.invalidateQueries({ queryKey: CUSTOMER_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: LOYALTY_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: ['customers', DEMO_TENANT_ID] })
@@ -256,16 +265,23 @@ export function useCreateOrder() {
 
 export function useHoldOrder() {
   const queryClient = useQueryClient()
-  const { activeLocationId } = useActiveLocation()
+  const { activeLocationId, cashierId } = useActiveLocation()
+  const activeShift = useActiveShift(activeLocationId)
 
   return useMutation<string, Error, HoldOrderInput>({
     mutationFn: async ({ cart, orderDiscount = 0, discountReason = null, customerId = null }) => {
       const locationId = activeLocationId
       if (!locationId) throw new Error('No active location selected')
+      const fresh = await activeShift.refetch()
+      if (fresh.error) throw fresh.error
+      const shiftId = fresh.data?.id ?? null
+      const staffId = cashierId === undefined ? fresh.data?.staff_id ?? null : cashierId
 
       const { data, error } = await supabase.rpc('hold_order', {
         p_tenant_id: DEMO_TENANT_ID,
         p_location_id: locationId,
+        p_staff_id: staffId,
+        p_shift_id: shiftId,
         p_cart: cart.map((line) => ({
           item_id: line.item_id,
           variant_id: line.variant_id,
@@ -282,6 +298,7 @@ export function useHoldOrder() {
       return data as string
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shift-close'] })
       queryClient.invalidateQueries({ queryKey: CUSTOMER_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: LOYALTY_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: ['customers', DEMO_TENANT_ID] })
@@ -322,6 +339,7 @@ export function useResumeOrder() {
       return data as string
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shift-close'] })
       queryClient.invalidateQueries({ queryKey: CUSTOMER_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: LOYALTY_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: ['customers', DEMO_TENANT_ID] })
@@ -341,6 +359,7 @@ export function useCancelHeldOrder() {
       if (error) throw error
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shift-close'] })
       queryClient.invalidateQueries({ queryKey: CUSTOMER_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: LOYALTY_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: ['customers', DEMO_TENANT_ID] })

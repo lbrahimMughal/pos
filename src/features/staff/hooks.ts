@@ -68,3 +68,21 @@ export function useCloseShift() {
     return data as Shift
   }, onSettled: () => client.invalidateQueries({ queryKey: shiftKey }) })
 }
+
+export interface ShiftCloseQuote {
+  opening_float: number
+  cash_sales: number
+  cash_refunds: number
+  expected_cash: number
+  variance: number | null
+}
+export function useShiftCloseQuote(shiftId: string | null, countedCash: number | null) {
+  return useQuery<ShiftCloseQuote>({
+    queryKey: ['shift-close', DEMO_TENANT_ID, shiftId, countedCash], enabled: !!shiftId, refetchInterval: 5000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('quote_shift_close', { p_shift_id: shiftId, p_counted_cash: countedCash })
+      if (error) throw error
+      return data as ShiftCloseQuote
+    },
+  })
+}

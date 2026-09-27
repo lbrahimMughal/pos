@@ -1,3 +1,5 @@
+import { useActiveLocation } from '../locations/useActiveLocation'
+import { useActiveShift } from '../staff/hooks'
 import { useState } from 'react'
 
 import type { OrderItemRow } from './hooks'
@@ -25,6 +27,8 @@ function perUnitNet(item: OrderItemRow): number {
 }
 
 export default function RefundsPage() {
+  const { activeLocationId, activeLocation } = useActiveLocation()
+  const processingShift = useActiveShift(activeLocationId)
   const [searchId, setSearchId] = useState('')
   const [queryId, setQueryId] = useState('')
   const [refundInputs, setRefundInputs] = useState<Record<string, string>>({})
@@ -108,6 +112,7 @@ export default function RefundsPage() {
     <div className="mx-auto max-w-4xl p-4">
       <h1 className="mb-4 text-2xl font-semibold text-gray-900">Refunds & Voids</h1>
 
+      <p className="mb-4 text-sm text-gray-600">Processing location: {activeLocation?.name ?? 'None'}. {processingShift.isPending ? 'Checking shift...' : processingShift.error ? 'Shift lookup failed. Retry before processing.' : processingShift.data ? "Refunds and voids use this location's open shift; the order must belong to this location." : 'No open shift; refunds and voids will have no shift attribution.'}</p>
       <form onSubmit={handleSearch} className="mb-6 flex gap-2">
         <input
           type="text"

@@ -1,3 +1,5 @@
+import { useActiveLocation } from '../locations/useActiveLocation'
+import { useActiveShift, useStaff } from '../staff/hooks'
 import TierPrice from './TierPrice'
 import { useGiftCardLookup, type GiftCard } from '../gift-cards/hooks'
 import CustomerPicker from '../customers/CustomerPicker'
@@ -60,6 +62,10 @@ interface ReceiptData {
 }
 
 export default function PosPage() {
+  const { activeLocationId, cashierId } = useActiveLocation()
+  const checkoutShift = useActiveShift(activeLocationId)
+  const roster = useStaff()
+  const ringingStaffId = cashierId === undefined ? checkoutShift.data?.staff_id : cashierId
   const { data: items, isLoading, error: itemsError } = useItems()
   const createOrder = useCreateOrder()
   const holdOrder = useHoldOrder()
@@ -711,6 +717,7 @@ export default function PosPage() {
               </button>
             </div>
 
+            <p className="mb-3 text-sm text-gray-600" data-testid="payment-attribution">{heldOrderId ? 'Held order: original staff and shift attribution retained.' : `Cashier: ${roster.data?.find(member => member.id === ringingStaffId)?.name ?? 'Unassigned'}. ${checkoutShift.isPending ? 'Checking shift...' : checkoutShift.error ? 'Shift lookup failed; retry before confirming.' : checkoutShift.data ? 'Current open shift will be attached.' : 'No open shift; sale will be unassigned to a shift.'}`}</p>
             <div className="mb-4 rounded-md bg-gray-50 p-3 text-center">
               <p className="text-sm text-gray-500">Total due</p>
               <p className="text-2xl font-bold text-gray-900" data-testid="payment-total-due">{formatCurrency(displayQuote.total)}</p>
