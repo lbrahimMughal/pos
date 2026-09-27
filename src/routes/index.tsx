@@ -1,3 +1,5 @@
+import ComingSoonPanel from '../components/ComingSoonPanel'
+import { roadmapPages } from './roadmap'
 import PricingTiersPage from '../features/customers/PricingTiersPage'
 import CustomersPage from '../features/customers/CustomersPage'
 import { Navigate, type RouteObject } from 'react-router-dom'
@@ -18,6 +20,7 @@ export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     children: [
+      ...roadmapPages.map(({ path, ...content }) => ({ path, element: <ComingSoonPanel {...content} /> })),
       { path: '/pricing-tiers', element: <PricingTiersPage /> },
       { path: '/customers', element: <CustomersPage /> },
       { path: '/pos', element: <PosPage /> },

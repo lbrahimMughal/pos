@@ -1,3 +1,4 @@
+import { roadmapPages } from '../routes/roadmap'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 
@@ -103,6 +104,21 @@ export default function TopBar() {
           <NavLink to="/settings/branding" className={navLinkClass}>
             Branding
           </NavLink>
+          <details className="relative" onKeyDown={event => {
+            if (event.key === 'Escape') {
+              event.currentTarget.open = false
+              event.currentTarget.querySelector('summary')?.focus()
+            }
+          }}>
+            <summary className="cursor-pointer rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Coming Soon</summary>
+            <div className="absolute left-0 z-50 mt-2 w-56 rounded-lg border border-gray-200 bg-white p-2 shadow-sm sm:left-auto sm:right-0">
+              {roadmapPages.map(page => (
+                <NavLink key={page.path} to={page.path} className={({ isActive }) => navLinkClass({ isActive }) + ' flex items-center justify-between gap-2'} onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}>
+                  {page.label}<span className="text-xs">Coming Soon</span>
+                </NavLink>
+              ))}
+            </div>
+          </details>
           <button
             type="button"
             data-testid="sell-gift-card-button"
