@@ -29,7 +29,7 @@ export interface DailyRevenue {
 }
 
 // Start of the reporting range in local time: start of today, or N days back inclusive of today.
-function rangeStart(range: ReportRange): Date {
+export function rangeStart(range: ReportRange): Date {
   const start = new Date()
   start.setHours(0, 0, 0, 0)
   if (range === '7days') start.setDate(start.getDate() - 6)

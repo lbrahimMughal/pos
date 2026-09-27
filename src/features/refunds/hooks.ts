@@ -1,4 +1,4 @@
-import { useActiveShift } from '../staff/hooks'
+import { STAFF_PERFORMANCE_KEY, useActiveShift } from '../staff/hooks'
 import { useActiveLocation } from '../locations/useActiveLocation'
 import { CUSTOMER_HISTORY_KEY } from '../customers/hooks'
 import { GIFT_CARDS_KEY } from '../gift-cards/hooks'
@@ -97,6 +97,7 @@ export function useVoidOrder() {
       if (error) throw error
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: STAFF_PERFORMANCE_KEY })
       queryClient.invalidateQueries({ queryKey: ['shift-close'] })
       queryClient.invalidateQueries({ queryKey: CUSTOMER_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: ['order-lookup'] })
@@ -131,6 +132,7 @@ export function useRefundOrderItems() {
       return data as string
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: STAFF_PERFORMANCE_KEY })
       queryClient.invalidateQueries({ queryKey: ['shift-close'] })
       queryClient.invalidateQueries({ queryKey: CUSTOMER_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: GIFT_CARDS_KEY })

@@ -1,6 +1,42 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DEMO_TENANT_ID } from '../../lib/constants'
 import { supabase } from '../../lib/supabase'
+import { rangeStart, type ReportRange } from '../reports/hooks'
+
+export const STAFF_PERFORMANCE_KEY = ['staff-performance', DEMO_TENANT_ID]
+
+export function useStaffPerformance(range: ReportRange) {
+  return useQuery({
+    queryKey: [...STAFF_PERFORMANCE_KEY, range],
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchInterval: 15000,
+    queryFn: async () => {
+      const totals: Record<string, { salesCount: number; revenue: number }> = {}
+      const start = rangeStart(range).toISOString()
+      const end = new Date().toISOString()
+      // Fetch every page; PostgREST otherwise silently caps sales at 1000.
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase.from('orders')
+          .select('id, staff_id, total, refunds(total_refunded)')
+          .eq('tenant_id', DEMO_TENANT_ID)
+          .in('status', ['completed', 'partially_refunded'])
+          .not('staff_id', 'is', null)
+          .gte('created_at', start).lte('created_at', end)
+          .order('id').range(offset, offset + 499)
+        if (error) throw error
+        for (const order of data) {
+          const net = Math.max(0, Number(order.total) - order.refunds.reduce((sum, refund) => sum + Number(refund.total_refunded), 0))
+          const total = totals[order.staff_id] ??= { salesCount: 0, revenue: 0 }
+          total.salesCount += 1
+          total.revenue += net
+        }
+        if (data.length < 500) break
+      }
+      return totals
+    },
+  })
+}
 
 export interface StaffMember {
   id: string

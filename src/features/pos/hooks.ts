@@ -1,4 +1,4 @@
-import { useActiveShift } from '../staff/hooks'
+import { STAFF_PERFORMANCE_KEY, useActiveShift } from '../staff/hooks'
 import { CUSTOMER_HISTORY_KEY, LOYALTY_HISTORY_KEY, type Customer } from '../customers/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -253,6 +253,7 @@ export function useCreateOrder() {
       return data as string
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: STAFF_PERFORMANCE_KEY })
       queryClient.invalidateQueries({ queryKey: ['shift-close'] })
       queryClient.invalidateQueries({ queryKey: CUSTOMER_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: LOYALTY_HISTORY_KEY })
@@ -339,6 +340,7 @@ export function useResumeOrder() {
       return data as string
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: STAFF_PERFORMANCE_KEY })
       queryClient.invalidateQueries({ queryKey: ['shift-close'] })
       queryClient.invalidateQueries({ queryKey: CUSTOMER_HISTORY_KEY })
       queryClient.invalidateQueries({ queryKey: LOYALTY_HISTORY_KEY })
