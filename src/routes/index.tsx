@@ -1,3 +1,4 @@
+import StaffPage from '../features/staff/StaffPage'
 import ComingSoonPanel from '../components/ComingSoonPanel'
 import { roadmapPages } from './roadmap'
 import PricingTiersPage from '../features/customers/PricingTiersPage'
@@ -20,6 +21,7 @@ export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     children: [
+      { path: '/staff', element: <StaffPage /> },
       ...roadmapPages.map(({ path, ...content }) => ({ path, element: <ComingSoonPanel {...content} /> })),
       { path: '/pricing-tiers', element: <PricingTiersPage /> },
       { path: '/customers', element: <CustomersPage /> },

@@ -10,11 +10,6 @@ export interface RoadmapPage {
 
 export const roadmapPages: RoadmapPage[] = [
   {
-    path: '/staff', label: 'Staff', title: 'Staff Management',
-    description: 'Planned tools for running your team and daily shifts.',
-    features: ['Shift open/close and cash drawer reconciliation', 'Commission tracking', 'Role-based permissions (pending full account login)'],
-  },
-  {
     path: '/hardware', label: 'Hardware', title: 'Hardware Setup',
     description: 'Planned connections for your checkout hardware.',
     features: ['Receipt printer configuration', 'Cash drawer setup', 'Card payment terminal integration'],

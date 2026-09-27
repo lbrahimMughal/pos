@@ -1,3 +1,4 @@
+import ShiftWidget from '../features/staff/ShiftWidget'
 import { roadmapPages } from '../routes/roadmap'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
@@ -78,10 +79,13 @@ export default function TopBar() {
             </select>
           </label>
 
+          {activeLocationId && <ShiftWidget key={activeLocationId} locationId={activeLocationId} />}
+
           <nav className="flex flex-wrap items-center gap-1">
           <NavLink to="/pos" className={navLinkClass}>
             POS
           </NavLink>
+          <NavLink to="/staff" className={navLinkClass}>Staff</NavLink>
           <NavLink to="/customers" className={navLinkClass}>Customers</NavLink>
           <NavLink to="/inventory" className={navLinkClass}>
             Inventory
