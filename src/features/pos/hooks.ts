@@ -39,11 +39,12 @@ export interface CartLine {
   discount_amount?: number
 }
 
-export type PaymentMethod = 'cash' | 'card' | 'other'
+export type PaymentMethod = 'cash' | 'card' | 'other' | 'gift_card'
 
 export interface PaymentInput {
   method: PaymentMethod
   amount: number
+  gift_card_code?: string
 }
 
 export interface CreateOrderInput {

@@ -30,6 +30,7 @@ export default function RefundsPage() {
   const [refundInputs, setRefundInputs] = useState<Record<string, string>>({})
   const [voidReason, setVoidReason] = useState('')
   const [refundReason, setRefundReason] = useState('')
+  const [issueAsStoreCredit, setIssueAsStoreCredit] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [showVoidConfirm, setShowVoidConfirm] = useState(false)
 
@@ -88,12 +89,14 @@ export default function RefundsPage() {
           qty_refunded: qty,
         })),
         reason: refundReason || null,
+        issueAsStoreCredit,
       },
       {
         onSuccess: () => {
-          setMessage('Refund processed.')
+          setMessage(issueAsStoreCredit ? 'Refund processed as store credit.' : 'Refund processed.')
           setRefundInputs({})
           setRefundReason('')
+          setIssueAsStoreCredit(false)
         },
       },
     )
@@ -284,6 +287,24 @@ export default function RefundsPage() {
                   placeholder="Customer return, defective, etc."
                 />
               </label>
+              <div className="mt-3">
+                <label className="flex items-center gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    data-testid="store-credit-toggle"
+                    checked={issueAsStoreCredit}
+                    disabled={!order.customer_id}
+                    onChange={(e) => setIssueAsStoreCredit(e.target.checked)}
+                    className="h-4 w-4 rounded border-gray-300 disabled:cursor-not-allowed"
+                  />
+                  Issue as store credit instead of cash refund
+                </label>
+                {!order.customer_id && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    Store credit requires a customer attached to the order.
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 data-testid="process-refund-button"

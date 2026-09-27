@@ -1,8 +1,9 @@
 import TierPrice from './TierPrice'
+import { useGiftCardLookup, type GiftCard } from '../gift-cards/hooks'
 import CustomerPicker from '../customers/CustomerPicker'
 import { useCustomer, type Customer } from '../customers/hooks'
 import ReceiptLoyalty from '../customers/ReceiptLoyalty'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useTenant } from '../branding/hooks'
@@ -41,6 +42,8 @@ interface PaymentLineState {
   id: string
   method: PaymentMethod
   amount: string
+  giftCardCode?: string
+  giftCard?: GiftCard | null
 }
 
 interface ReceiptData {
@@ -346,6 +349,16 @@ export default function PosPage() {
     )
   }
 
+  // Store the looked-up card on the line; cap an already-entered amount at the balance.
+  const handleGiftCardResolved = useCallback((id: string, card: GiftCard | null | undefined) => {
+    setPayments((prev) => {
+      const line = prev.find((p) => p.id === id)
+      if (!line || line.giftCard === card) return prev
+      const capped = card && parseAmount(line.amount) > card.balance ? card.balance.toFixed(2) : line.amount
+      return prev.map((p) => (p.id === id ? { ...p, giftCard: card, amount: capped } : p))
+    })
+  }, [])
+
   const paymentTotal = useMemo(
     () => payments.reduce((sum, p) => sum + parseAmount(p.amount), 0),
     [payments],
@@ -353,6 +366,11 @@ export default function PosPage() {
   const totalDue = displayQuote?.total ?? 0
   const remaining = totalDue - paymentTotal
   const isBalanced = payments.length > 0 && Math.abs(remaining) <= 0.01
+  const giftCardLinesValid = payments.every((p) => {
+    if (p.method !== 'gift_card') return true
+    const amount = parseAmount(p.amount)
+    return !!p.giftCard && p.giftCard.is_active && amount > 0 && amount <= p.giftCard.balance
+  })
 
   const buildReceiptFromQuote = (orderId: string, paymentInputs: PaymentInput[]): ReceiptData => ({
     orderId,
@@ -372,7 +390,13 @@ export default function PosPage() {
 
     const paymentInputs: PaymentInput[] = payments
       .filter((p) => parseAmount(p.amount) > 0)
-      .map((p) => ({ method: p.method, amount: parseAmount(p.amount) }))
+      .map((p) => ({
+        method: p.method,
+        amount: parseAmount(p.amount),
+        ...(p.method === 'gift_card' && p.giftCardCode?.trim()
+          ? { gift_card_code: p.giftCardCode.trim() }
+          : {}),
+      }))
 
     if (heldOrderId) {
       resumeOrder.mutate(
@@ -694,39 +718,56 @@ export default function PosPage() {
 
             <div className="space-y-3">
               {payments.map((payment) => (
-                <div key={payment.id} className="flex items-end gap-2">
-                  <label className="flex-1 text-sm text-gray-600">
-                    Method
-                    <select
-                      value={payment.method}
-                      onChange={(e) => updatePayment(payment.id, { method: e.target.value as PaymentMethod })}
-                      className="mt-1 block w-full rounded-md border border-gray-300 px-2 py-2 text-sm"
-                    >
-                      <option value="cash">Cash</option>
-                      <option value="card">Card</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </label>
-                  <label className="flex-1 text-sm text-gray-600">
-                    Amount
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={payment.amount}
-                      onChange={(e) => updatePayment(payment.id, { amount: e.target.value })}
-                      className="mt-1 block w-full rounded-md border border-gray-300 px-2 py-2 text-sm"
-                      placeholder="0.00"
+                <div key={payment.id} className="space-y-2">
+                  <div className="flex items-end gap-2">
+                    <label className="flex-1 text-sm text-gray-600">
+                      Method
+                      <select
+                        value={payment.method}
+                        onChange={(e) => updatePayment(payment.id, { method: e.target.value as PaymentMethod, giftCardCode: undefined, giftCard: undefined })}
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-2 py-2 text-sm"
+                      >
+                        <option value="cash">Cash</option>
+                        <option value="card">Card</option>
+                        <option value="other">Other</option>
+                        <option value="gift_card">Gift card</option>
+                      </select>
+                    </label>
+                    <label className="flex-1 text-sm text-gray-600">
+                      Amount
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        max={payment.method === 'gift_card' ? payment.giftCard?.balance : undefined}
+                        value={payment.amount}
+                        onChange={(e) => {
+                          let value = e.target.value
+                          if (payment.method === 'gift_card' && payment.giftCard) {
+                            value = String(Math.min(parseAmount(value), payment.giftCard.balance))
+                          }
+                          updatePayment(payment.id, { amount: value })
+                        }}
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-2 py-2 text-sm"
+                        placeholder="0.00"
+                      />
+                    </label>
+                    {payments.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removePaymentLine(payment.id)}
+                        className="rounded-md border border-gray-300 px-3 py-2 text-sm text-red-600 hover:bg-gray-100"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  {payment.method === 'gift_card' && (
+                    <GiftCardCodeInput
+                      code={payment.giftCardCode ?? ''}
+                      onCodeChange={(code) => updatePayment(payment.id, { giftCardCode: code, giftCard: undefined })}
+                      onResolved={(card) => handleGiftCardResolved(payment.id, card)}
                     />
-                  </label>
-                  {payments.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removePaymentLine(payment.id)}
-                      className="rounded-md border border-gray-300 px-3 py-2 text-sm text-red-600 hover:bg-gray-100"
-                    >
-                      Remove
-                    </button>
                   )}
                 </div>
               ))}
@@ -760,7 +801,7 @@ export default function PosPage() {
             <button
               type="button"
               data-testid="confirm-payment"
-              disabled={!isBalanced || !quoteReady || createOrder.isPending || resumeOrder.isPending}
+              disabled={!isBalanced || !giftCardLinesValid || !quoteReady || createOrder.isPending || resumeOrder.isPending}
               onClick={handleConfirmPayment}
               className="mt-4 w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -906,7 +947,7 @@ export default function PosPage() {
                   <p className="font-medium text-gray-900">Payments</p>
                   {receipt.payments.map((p, i) => (
                     <div key={i} className="flex justify-between text-gray-600">
-                      <span className="capitalize">{p.method}</span>
+                      <span className="capitalize">{p.method === 'gift_card' ? 'Gift card' : p.method}</span>
                       <span>{formatCurrency(p.amount)}</span>
                     </div>
                   ))}
@@ -945,6 +986,53 @@ function formatVariantName(attrs: Record<string, string>) {
   return Object.entries(attrs)
     .map(([k, v]) => `${k}: ${v}`)
     .join(', ')
+}
+
+// Debounced live lookup of the entered code; reports the resolved card (or null /
+// undefined while unresolved) up so the parent can gate Confirm and cap the amount.
+function GiftCardCodeInput({
+  code,
+  onCodeChange,
+  onResolved,
+}: {
+  code: string
+  onCodeChange: (code: string) => void
+  onResolved: (card: GiftCard | null | undefined) => void
+}) {
+  const debounced = useDebounce(code.trim(), 300)
+  const lookup = useGiftCardLookup(debounced)
+  const card = lookup.data ?? null
+
+  useEffect(() => {
+    onResolved(debounced && !lookup.isPending ? card : undefined)
+  }, [debounced, card, lookup.isPending, onResolved])
+
+  return (
+    <div className="space-y-1">
+      <label className="block text-sm text-gray-600">
+        Gift card code
+        <input
+          type="text"
+          data-testid="gift-card-code-input"
+          value={code}
+          onChange={(e) => onCodeChange(e.target.value)}
+          className="mt-1 block w-full rounded-md border border-gray-300 px-2 py-2 text-sm"
+          placeholder="GC-…"
+        />
+      </label>
+      {debounced && lookup.isPending && <p className="text-xs text-gray-500">Looking up card…</p>}
+      {debounced && !lookup.isPending && lookup.error && (
+        <p className="text-xs text-red-600" role="alert">Lookup failed: {lookup.error.message}</p>
+      )}
+      {debounced && !lookup.isPending && !lookup.error && !card && (
+        <p className="text-xs text-red-600" role="alert">Gift card not found.</p>
+      )}
+      {card && !card.is_active && <p className="text-xs text-red-600" role="alert">Gift card is inactive.</p>}
+      {card && card.is_active && (
+        <p className="text-xs text-green-600" data-testid="gift-card-balance">Balance: {formatCurrency(card.balance)}</p>
+      )}
+    </div>
+  )
 }
 
 function VariantPickerModal(props: {

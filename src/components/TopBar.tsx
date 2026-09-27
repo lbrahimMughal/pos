@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 
 import { useTenant } from '../features/branding/hooks'
+import SellGiftCardModal from '../features/gift-cards/SellGiftCardModal'
 import { useActiveLocation } from '../features/locations/useActiveLocation'
 
 function InitialBadge({ name }: { name: string }) {
@@ -41,6 +42,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 export default function TopBar() {
   const { data: tenant, isLoading } = useTenant()
   const { activeLocationId, setActiveLocationId, locations, isLoading: locationsLoading } = useActiveLocation()
+  const [showSellGiftCard, setShowSellGiftCard] = useState(false)
 
   const displayName = tenant?.settings?.display_name ?? tenant?.name ?? 'Store'
   const logoUrl = tenant?.settings?.logo_url
@@ -101,9 +103,18 @@ export default function TopBar() {
           <NavLink to="/settings/branding" className={navLinkClass}>
             Branding
           </NavLink>
+          <button
+            type="button"
+            data-testid="sell-gift-card-button"
+            onClick={() => setShowSellGiftCard(true)}
+            className="rounded-md px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100"
+          >
+            Sell Gift Card
+          </button>
         </nav>
         </div>
       </div>
+      {showSellGiftCard && <SellGiftCardModal onClose={() => setShowSellGiftCard(false)} />}
     </header>
   )
 }

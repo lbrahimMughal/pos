@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import CustomerForm from './CustomerForm'
 import { useCustomers, useCustomerOrderHistory, useCustomer, useCustomerLoyaltyHistory, usePricingTiers, type Customer } from './hooks'
+import { useCustomerStoreCredit } from '../gift-cards/hooks'
 
 export default function CustomersPage() {
   const [search, setSearch] = useState('')
@@ -12,6 +13,7 @@ export default function CustomersPage() {
   const customers = useCustomers(search)
   const currentCustomer = useCustomer(selected?.id ?? null)
   const loyalty = useCustomerLoyaltyHistory(selected?.id ?? null)
+  const storeCredit = useCustomerStoreCredit(selected?.id ?? null)
   const history = useCustomerOrderHistory(selected?.id ?? null)
   return <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
     <div className="flex items-center justify-between"><h1 className="text-2xl font-semibold">Customers</h1><button onClick={() => { setAdding(true); setEditing(null) }} className="rounded-md bg-primary px-4 py-2 text-white">Add Customer</button></div>
@@ -45,6 +47,10 @@ export default function CustomersPage() {
               ? <p className="break-all">Reference: {entry.reference_id}</p>
               : <a className="break-all text-primary underline" href={'#customer-order-' + entry.reference_id}>Order: {entry.reference_id}</a>)}
           </li>)}</ul>
+          <h3 className="mt-6 font-semibold">Store credit</h3>
+          {storeCredit.isPending ? <p role="status">Loading store credit...</p> : storeCredit.error ? <p role="alert" className="text-red-600">{storeCredit.error.message}</p> : storeCredit.data ? (
+            <p data-testid="customer-store-credit-balance">Store credit balance: Rs {Number(storeCredit.data.balance).toFixed(2)}</p>
+          ) : <p className="text-sm text-gray-500">No store credit account.</p>}
           <h3 className="mt-6 font-semibold">Order history</h3>
           {history.isPending && <p role="status">Loading orders...</p>}
           {history.error && <p role="alert" className="text-red-600">{history.error.message}</p>}

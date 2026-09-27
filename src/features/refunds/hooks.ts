@@ -1,4 +1,5 @@
 import { CUSTOMER_HISTORY_KEY } from '../customers/hooks'
+import { GIFT_CARDS_KEY } from '../gift-cards/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { DEMO_TENANT_ID } from '../../lib/constants'
@@ -39,6 +40,7 @@ export interface OrderDetail {
   total: number
   discount: number
   discount_reason: string | null
+  customer_id: string | null
   created_at: string
   order_items: OrderItemRow[]
   refunds: Refund[]
@@ -101,18 +103,20 @@ export interface RefundLineInput {
 export function useRefundOrderItems() {
   const queryClient = useQueryClient()
 
-  return useMutation<string, Error, { orderId: string; lines: RefundLineInput[]; reason?: string | null }>({
-    mutationFn: async ({ orderId, lines, reason }) => {
+  return useMutation<string, Error, { orderId: string; lines: RefundLineInput[]; reason?: string | null; issueAsStoreCredit?: boolean }>({
+    mutationFn: async ({ orderId, lines, reason, issueAsStoreCredit = false }) => {
       const { data, error } = await supabase.rpc('refund_order_items', {
         p_order_id: orderId,
         p_lines: lines as unknown as Record<string, unknown>[],
         p_reason: reason,
+        p_issue_as_store_credit: issueAsStoreCredit,
       })
       if (error) throw error
       return data as string
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CUSTOMER_HISTORY_KEY })
+      queryClient.invalidateQueries({ queryKey: GIFT_CARDS_KEY })
       queryClient.invalidateQueries({ queryKey: ['order-lookup'] })
       queryClient.invalidateQueries({ queryKey: ['items', DEMO_TENANT_ID] })
     },
