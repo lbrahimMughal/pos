@@ -112,7 +112,7 @@ export default function TransfersPage() {
 }
 
 function TransferList(props: {
-  transfers: { id: string; status: string; created_at: string; from_locations: { name: string } | null; to_locations: { name: string } | null; stock_transfer_items: { count: number }[] }[]
+  transfers: { id: string; status: string; created_at: string; from: { name: string } | null; to: { name: string } | null; stock_transfer_items: { count: number }[] }[]
   onSelect: (id: string) => void
 }) {
   return (
@@ -132,7 +132,7 @@ function TransferList(props: {
             >
               <div className="flex items-center justify-between">
                 <span className="font-medium text-gray-900">
-                  {t.from_locations?.name ?? 'Unknown'} → {t.to_locations?.name ?? 'Unknown'}
+                  {t.from?.name ?? 'Unknown'} → {t.to?.name ?? 'Unknown'}
                 </span>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeClass(t.status)}`}>
                   {t.status}
@@ -327,7 +327,7 @@ function TransferDetailModal(props: {
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Stock Transfer</h2>
             <p className="text-xs text-gray-500">
-              {props.transfer.from_locations?.name ?? 'Unknown'} → {props.transfer.to_locations?.name ?? 'Unknown'}
+              {props.transfer.from?.name ?? 'Unknown'} → {props.transfer.to?.name ?? 'Unknown'}
             </p>
           </div>
           <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeClass(props.transfer.status)}`} data-testid="transfer-detail-status">

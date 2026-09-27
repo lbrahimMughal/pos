@@ -24,8 +24,8 @@ export interface StockTransfer {
   status: string
   notes: string | null
   created_at: string
-  from_locations: { name: string } | null
-  to_locations: { name: string } | null
+  from: { name: string } | null
+  to: { name: string } | null
   stock_transfer_items: { count: number }[]
 }
 
@@ -37,8 +37,8 @@ export interface StockTransferDetail {
   status: string
   notes: string | null
   created_at: string
-  from_locations: { name: string } | null
-  to_locations: { name: string } | null
+  from: { name: string } | null
+  to: { name: string } | null
   stock_transfer_items: StockTransferItem[]
 }
 
@@ -50,7 +50,7 @@ export function useStockTransfers() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('stock_transfers')
-        .select('*, from_locations(name), to_locations(name), stock_transfer_items(count)')
+        .select('*, from:locations!from_location_id(name), to:locations!to_location_id(name), stock_transfer_items(count)')
         .eq('tenant_id', DEMO_TENANT_ID)
         .order('created_at', { ascending: false })
       if (error) throw error
@@ -66,7 +66,7 @@ export function useStockTransfer(id: string | null) {
       if (!id) return null
       const { data, error } = await supabase
         .from('stock_transfers')
-        .select('*, from_locations(name), to_locations(name), stock_transfer_items(*, items(name))')
+        .select('*, from:locations!from_location_id(name), to:locations!to_location_id(name), stock_transfer_items(*, items(name))')
         .eq('id', id)
         .maybeSingle()
       if (error) throw error
