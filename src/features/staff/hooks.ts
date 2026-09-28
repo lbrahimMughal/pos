@@ -40,6 +40,7 @@ export function useStaffPerformance(range: ReportRange) {
 
 export interface StaffMember {
   id: string
+  user_profile_id: string | null
   name: string
   role_label: string | null
   commission_rate: number | null

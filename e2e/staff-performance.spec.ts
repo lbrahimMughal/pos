@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test'
 
 test('staff performance derives current net sales across ranges and refunds', async ({ page }) => {
+  const user = { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', email: 'test@example.com' }
+  const expires = Math.floor(Date.now() / 1000) + 3600
+  const token = `${Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')}.${Buffer.from(JSON.stringify({ sub: user.id, exp: expires })).toString('base64url')}.test`
+  await page.route('**/auth/v1/token**', route => route.fulfill({ json: { access_token: token, refresh_token: 'test-refresh', token_type: 'bearer', expires_in: 3600, expires_at: expires, user } }))
   const date = (days: number) => { const d = new Date(); d.setDate(d.getDate() - days); return d.toISOString() }
   const staff = [
     { id: 'paid', name: 'Commission Staff', commission_rate: 0.05, is_active: true },
@@ -21,7 +25,7 @@ test('staff performance derives current net sales across ranges and refunds', as
     let body: unknown = []
     if (table === 'staff') body = staff
     if (table === 'tenants') body = { id: 'tenant', name: 'Test Store', settings: {} }
-    if (table === 'orders') {
+    if (table === 'orders' && url.searchParams.get('status') !== 'eq.held') {
       expect(url.searchParams.get('tenant_id')).toBe('eq.5c14b48a-1db6-4953-8f1a-d8e1835ef593')
       expect(url.searchParams.get('status')).toBe('in.(completed,partially_refunded)')
       const start = url.searchParams.getAll('created_at').find(v => v.startsWith('gte.'))!.slice(4)
@@ -31,7 +35,12 @@ test('staff performance derives current net sales across ranges and refunds', as
     }
     await route.fulfill({ json: body })
   })
-  await page.goto('/staff')
+  await page.goto('/login')
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
+  await page.getByLabel('Password', { exact: true }).fill('test-password')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page).toHaveURL(/\/pos$/)
+  await page.getByRole('link', { name: 'Staff', exact: true }).click()
   const section = page.getByRole('region', { name: 'Performance' })
   const paid = section.getByRole('row', { name: /Commission Staff/ })
   await section.getByRole('button', { name: 'Today', exact: true }).click()

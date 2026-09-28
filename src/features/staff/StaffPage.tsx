@@ -23,7 +23,7 @@ export default function StaffPage() {
   }
   return <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
     <h1 className="text-2xl font-semibold text-gray-900">Staff Management</h1>
-    <p className="text-sm text-gray-600">Roster records are not linked to login accounts. Roles are display labels, not permissions.</p>
+    <p className="text-sm text-gray-600">Staff role labels are for display, not permissions.</p>
     <section aria-labelledby="performance-heading" className="space-y-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 id="performance-heading" className="text-lg font-semibold">Performance</h2>

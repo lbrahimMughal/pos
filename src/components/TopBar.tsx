@@ -1,4 +1,5 @@
 import ShiftWidget from '../features/staff/ShiftWidget'
+import { useAuth } from '../features/auth/AuthContext'
 import { roadmapPages } from '../routes/roadmap'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
@@ -42,6 +43,16 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export default function TopBar() {
+  const { signOut } = useAuth()
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState<string | null>(null)
+  async function logout() {
+    setSigningOut(true)
+    setSignOutError(null)
+    try { await signOut() }
+    catch (error) { setSignOutError(error instanceof Error ? error.message : 'Sign out failed') }
+    finally { setSigningOut(false) }
+  }
   const { data: tenant, isLoading } = useTenant()
   const { activeLocationId, setActiveLocationId, locations, isLoading: locationsLoading } = useActiveLocation()
   const [showSellGiftCard, setShowSellGiftCard] = useState(false)
@@ -132,6 +143,8 @@ export default function TopBar() {
             Sell Gift Card
           </button>
         </nav>
+          <button type="button" onClick={logout} disabled={signingOut} className="rounded-md border border-gray-300 px-3 py-2 text-sm disabled:opacity-50">{signingOut ? 'Signing out…' : 'Sign out'}</button>
+          {signOutError && <p role="alert" className="text-sm text-red-600">{signOutError}</p>}
         </div>
       </div>
       {showSellGiftCard && <SellGiftCardModal onClose={() => setShowSellGiftCard(false)} />}

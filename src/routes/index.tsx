@@ -6,6 +6,7 @@ import CustomersPage from '../features/customers/CustomersPage'
 import { Navigate, type RouteObject } from 'react-router-dom'
 
 import AppLayout from '../components/AppLayout'
+import ProtectedRoute from '../components/ProtectedRoute'
 import LoginPage from '../features/auth/LoginPage'
 import BrandingPage from '../features/branding/BrandingPage'
 import InventoryPage from '../features/inventory/InventoryPage'
@@ -19,7 +20,7 @@ import TransfersPage from '../features/transfers/TransfersPage'
 export const routes: RouteObject[] = [
   { path: '/', element: <Navigate to="/pos" replace /> },
   {
-    element: <AppLayout />,
+    element: <ProtectedRoute><AppLayout /></ProtectedRoute>,
     children: [
       { path: '/staff', element: <StaffPage /> },
       ...roadmapPages.map(({ path, ...content }) => ({ path, element: <ComingSoonPanel {...content} /> })),
